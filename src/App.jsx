@@ -445,6 +445,10 @@ function Game() {
           ))}
         </div>
       )}
+      
+      <footer className="disclaimer">
+        <p>HSR Songdle is not affiliated with Honkai: Star Rail or HoYoverse.</p>
+      </footer>
     </div>
   )
 }

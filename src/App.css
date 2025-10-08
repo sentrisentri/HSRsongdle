@@ -634,6 +634,20 @@ h1 {
   margin-top: 0.25rem;
 }
 
+/* Disclaimer Footer */
+.disclaimer {
+  margin-top: 3rem;
+  padding: 1.5rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.disclaimer p {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
   h1 {
