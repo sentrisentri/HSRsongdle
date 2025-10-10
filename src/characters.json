@@ -104,7 +104,7 @@
     "faction": "Garden of Recollection",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1307.png",
     "youtubeId": "9BlBVsNG0fs",
-    "debutVersion": "2.3"
+    "debutVersion": "2.0"
   },
   {
     "id": 1205,
@@ -222,7 +222,7 @@
     "faction": "Intelligentsia Guild",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1305.png",
     "youtubeId": "1oBVKRdu4DA",
-    "debutVersion": "2.0"
+    "debutVersion": "1.6"
   },
   {
     "id": 1413,
@@ -244,7 +244,7 @@
     "faction": "The Xianzhou Yaoqing",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1220.png",
     "youtubeId": "LuKkAMKC3-0",
-    "debutVersion": "2.0"
+    "debutVersion": "2.5"
   },
   {
     "id": 1310,
@@ -393,7 +393,7 @@
     "faction": "Interastral Peace Corporation",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1314.png",
     "youtubeId": "y2Te8lQs7QE",
-    "debutVersion": "2.5"
+    "debutVersion": "2.3"
   },
   {
     "id": 1218,
@@ -426,7 +426,7 @@
     "faction": "The Xianzhou Luofu",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1212.png",
     "youtubeId": "MLB2nEdeYxY",
-    "debutVersion": "1.1"
+    "debutVersion": "1.4"
   },
   {
     "id": 1005,
@@ -510,7 +510,7 @@
     "path": "WARRIOR",
     "faction": "Penacony",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1312.png",
-    "debutVersion": "2.3"
+    "debutVersion": "2.0"
   },
   {
     "id": 1223,
@@ -679,7 +679,7 @@
     "faction": "Penacony",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1313.png",
     "youtubeId": "m8rq0Nd0EEc",
-    "debutVersion": "2.4"
+    "debutVersion": "2.7"
   },
   {
     "id": 1206,
@@ -853,7 +853,7 @@
     "path": "SHAMAN",
     "faction": "The Xianzhou Luofu",
     "icon": "https://sr.yatta.moe/hsr/assets/UI/avatar/1207.png",
-    "debutVersion": "1.3"
+    "debutVersion": "1.1"
   },
   {
     "id": 1221,
