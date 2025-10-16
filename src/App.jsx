@@ -37,6 +37,34 @@ function getElementName(element) {
   return ELEMENT_NAMES[element] || element
 }
 
+// Get today's date as a string (YYYY-MM-DD)
+function getTodayDateString() {
+  const today = new Date()
+  return today.toISOString().split('T')[0]
+}
+
+// Generate a consistent daily character based on the date
+function getDailyCharacter(dateString) {
+  if (!CHARACTERS || CHARACTERS.length === 0) {
+    return null
+  }
+  const charactersWithThemes = CHARACTERS.filter(char => char.youtubeId)
+  if (charactersWithThemes.length === 0) {
+    return null
+  }
+  
+  // Create a simple hash from the date string
+  let hash = 0
+  for (let i = 0; i < dateString.length; i++) {
+    hash = ((hash << 5) - hash) + dateString.charCodeAt(i)
+    hash = hash & hash // Convert to 32bit integer
+  }
+  
+  // Use absolute value and modulo to get a consistent index
+  const idx = Math.abs(hash) % charactersWithThemes.length
+  return charactersWithThemes[idx]
+}
+
 function pickRandomCharacter() {
   if (!CHARACTERS || CHARACTERS.length === 0) {
     return null
@@ -132,18 +160,116 @@ function CharacterDropdown({ value, onChange, onSelect, disabled, excludeNames }
 }
 
 function Game() {
-  const [target, setTarget] = useState(() => pickRandomCharacter())
-  const [guesses, setGuesses] = useState([])
+  const [mode, setMode] = useState(() => {
+    return localStorage.getItem('gameMode') || 'daily'
+  })
+  
+  const [target, setTarget] = useState(() => {
+    if (mode === 'daily') {
+      const today = getTodayDateString()
+      const savedDate = localStorage.getItem('dailyDate')
+      
+      // If saved date matches today, load saved state
+      if (savedDate === today) {
+        const savedTarget = localStorage.getItem('dailyTarget')
+        if (savedTarget) {
+          return JSON.parse(savedTarget)
+        }
+      }
+      
+      // Otherwise, generate new daily character
+      const dailyChar = getDailyCharacter(today)
+      localStorage.setItem('dailyDate', today)
+      localStorage.setItem('dailyTarget', JSON.stringify(dailyChar))
+      return dailyChar
+    } else {
+      return pickRandomCharacter()
+    }
+  })
+  
+  const [guesses, setGuesses] = useState(() => {
+    if (mode === 'daily') {
+      const today = getTodayDateString()
+      const savedDate = localStorage.getItem('dailyDate')
+      if (savedDate === today) {
+        const savedGuesses = localStorage.getItem('dailyGuesses')
+        if (savedGuesses) {
+          return JSON.parse(savedGuesses)
+        }
+      }
+    }
+    return []
+  })
+  
   const [input, setInput] = useState('')
   const [message, setMessage] = useState('')
-  const [gameWon, setGameWon] = useState(false)
-  const [gameLost, setGameLost] = useState(false)
+  
+  const [gameWon, setGameWon] = useState(() => {
+    if (mode === 'daily') {
+      const today = getTodayDateString()
+      const savedDate = localStorage.getItem('dailyDate')
+      if (savedDate === today) {
+        const savedWon = localStorage.getItem('dailyGameWon')
+        return savedWon === 'true'
+      }
+    }
+    return false
+  })
+  
+  const [gameLost, setGameLost] = useState(() => {
+    if (mode === 'daily') {
+      const today = getTodayDateString()
+      const savedDate = localStorage.getItem('dailyDate')
+      if (savedDate === today) {
+        const savedLost = localStorage.getItem('dailyGameLost')
+        return savedLost === 'true'
+      }
+    }
+    return false
+  })
+  
+  const [streak, setStreak] = useState(() => {
+    const savedStreak = localStorage.getItem('endlessStreak')
+    return savedStreak ? parseInt(savedStreak) : 0
+  })
+  
+  const [bestStreak, setBestStreak] = useState(() => {
+    const savedBest = localStorage.getItem('endlessBestStreak')
+    return savedBest ? parseInt(savedBest) : 0
+  })
+  
+  const [timeUntilNext, setTimeUntilNext] = useState('')
+  
   const [player, setPlayer] = useState(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const playerRef = useRef(null)
   const progressIntervalRef = useRef(null)
+
+  // Countdown timer for daily mode
+  useEffect(() => {
+    if (mode !== 'daily') return
+
+    function updateCountdown() {
+      const now = new Date()
+      const tomorrow = new Date(now)
+      tomorrow.setDate(tomorrow.getDate() + 1)
+      tomorrow.setHours(0, 0, 0, 0)
+      
+      const diff = tomorrow - now
+      const hours = Math.floor(diff / (1000 * 60 * 60))
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+      
+      setTimeUntilNext(`${hours}h ${minutes}m ${seconds}s`)
+    }
+
+    updateCountdown()
+    const interval = setInterval(updateCountdown, 1000)
+
+    return () => clearInterval(interval)
+  }, [mode])
 
   // Load YouTube IFrame API
   useEffect(() => {
@@ -313,17 +439,94 @@ function Game() {
     if (character.id === target.id) {
       setMessage(`Correct! It was ${target.name}!`)
       setGameWon(true)
+      
+      // Update streak for endless mode
+      if (mode === 'endless') {
+        const newStreak = streak + 1
+        setStreak(newStreak)
+        localStorage.setItem('endlessStreak', newStreak.toString())
+        
+        if (newStreak > bestStreak) {
+          setBestStreak(newStreak)
+          localStorage.setItem('endlessBestStreak', newStreak.toString())
+        }
+      }
     } else {
       if (newGuesses.length >= MAX_GUESSES) {
         setMessage(`Out of guesses — the answer was ${target.name}.`)
         setGameLost(true)
+        
+        // Reset streak for endless mode
+        if (mode === 'endless') {
+          setStreak(0)
+          localStorage.setItem('endlessStreak', '0')
+        }
       } else {
         setMessage(`Incorrect — try again! (${MAX_GUESSES - newGuesses.length} guesses left)`)
       }
     }
   }
 
+  // Save daily game state to localStorage
+  useEffect(() => {
+    if (mode === 'daily') {
+      const today = getTodayDateString()
+      localStorage.setItem('dailyDate', today)
+      localStorage.setItem('dailyGuesses', JSON.stringify(guesses))
+      localStorage.setItem('dailyGameWon', gameWon.toString())
+      localStorage.setItem('dailyGameLost', gameLost.toString())
+    }
+  }, [mode, guesses, gameWon, gameLost])
+
+  function switchMode(newMode) {
+    setMode(newMode)
+    localStorage.setItem('gameMode', newMode)
+    
+    if (newMode === 'daily') {
+      const today = getTodayDateString()
+      const savedDate = localStorage.getItem('dailyDate')
+      
+      if (savedDate === today) {
+        // Load saved daily game
+        const savedTarget = localStorage.getItem('dailyTarget')
+        const savedGuesses = localStorage.getItem('dailyGuesses')
+        const savedWon = localStorage.getItem('dailyGameWon')
+        const savedLost = localStorage.getItem('dailyGameLost')
+        
+        if (savedTarget) setTarget(JSON.parse(savedTarget))
+        if (savedGuesses) setGuesses(JSON.parse(savedGuesses))
+        setGameWon(savedWon === 'true')
+        setGameLost(savedLost === 'true')
+      } else {
+        // Start new daily game
+        const dailyChar = getDailyCharacter(today)
+        localStorage.setItem('dailyDate', today)
+        localStorage.setItem('dailyTarget', JSON.stringify(dailyChar))
+        setTarget(dailyChar)
+        setGuesses([])
+        setGameWon(false)
+        setGameLost(false)
+      }
+    } else {
+      // Endless mode - start new game
+      setTarget(pickRandomCharacter())
+      setGuesses([])
+      setGameWon(false)
+      setGameLost(false)
+    }
+    
+    setInput('')
+    setMessage('')
+  }
+
   function resetGame() {
+    if (mode === 'daily') {
+      // In daily mode, can't reset - must wait for next day
+      setMessage("Daily challenge can't be reset. Try Endless mode!")
+      return
+    }
+    
+    // Endless mode - pick new random character
     setTarget(pickRandomCharacter())
     setGuesses([])
     setInput('')
@@ -346,7 +549,28 @@ function Game() {
         </svg>
       </a>
       <h1>HSR Songdle</h1>
-      <p className="subtitle">Guess the Honkai: Star Rail character from just their theme. You have {MAX_GUESSES} guesses.</p>
+      
+      {/* Mode Selector */}
+      <div className="mode-selector">
+        <button 
+          className={`mode-button ${mode === 'daily' ? 'active' : ''}`}
+          onClick={() => switchMode('daily')}
+        >
+          Daily
+        </button>
+        <button 
+          className={`mode-button ${mode === 'endless' ? 'active' : ''}`}
+          onClick={() => switchMode('endless')}
+        >
+          Endless
+        </button>
+      </div>
+      
+      <p className="subtitle">
+        {mode === 'daily' ? 'Daily challenge - Same for everyone!' : 'Endless mode - Practice as much as you want!'}
+        <br />
+        Guess the Honkai: Star Rail character from just their theme. You have {MAX_GUESSES} guesses.
+      </p>
 
       {/* Hidden YouTube player */}
       <div id="youtube-player" style={{ display: 'none' }}></div>
@@ -355,7 +579,11 @@ function Game() {
         <button onClick={playClip}>
           {isPlaying ? 'Pause' : 'Play Theme'}
         </button>
-        <button onClick={resetGame}>New Character</button>
+        {mode === 'endless' && (
+          <button onClick={resetGame}>
+            New Character
+          </button>
+        )}
       </div>
 
       {/* Seek bar */}
@@ -388,6 +616,16 @@ function Game() {
 
       <div className="status">
         <p>Guesses: {guesses.length}/{MAX_GUESSES}</p>
+        {mode === 'endless' && (
+          <p className="streak-display">
+            Current Streak: {streak} | Best: {bestStreak}
+          </p>
+        )}
+        {mode === 'daily' && timeUntilNext && (
+          <p className="countdown-display">
+            Next daily in: {timeUntilNext}
+          </p>
+        )}
         {message && <p className="message">{message}</p>}
       </div>
 
